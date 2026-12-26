@@ -1,0 +1,5 @@
+---
+"tubesheet-generator-react-app": minor
+---
+
+chore(deps): bump svg2pdf.js from 2.9.0 to 2.10.0
