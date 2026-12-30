@@ -10,7 +10,7 @@ import remarkDirectiveMdx from "remark-directive-mdx";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
     base: "/tubesheet-generator-react-app/",
     resolve: {
         alias: {
@@ -31,7 +31,10 @@ export default defineConfig({
         }),
         react(),
         svgr(),
-        mkcert(),
+        // The local HTTPS certificate is only needed by a running server. The
+        // plugin calls the GitHub API while the config resolves, so loading it
+        // for tests or builds lets a rate limit fail CI.
+        command === "serve" && mode !== "test" && mkcert(),
     ],
     build: {
         outDir: "build",
@@ -50,4 +53,4 @@ export default defineConfig({
         // Vitest's own node_modules/.git exclusions are preserved.
         exclude: [...configDefaults.exclude, ".localtemp/**"],
     },
-});
+}));
