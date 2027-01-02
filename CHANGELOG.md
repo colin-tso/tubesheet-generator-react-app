@@ -1,5 +1,11 @@
 # tubesheet-generator-react-app
 
+## 2.13.1
+
+### Patch Changes
+
+- f95f684: chore(deps): bump katex from 0.19.1 to 0.19.5
+
 ## 2.13.0
 
 ### Minor Changes
