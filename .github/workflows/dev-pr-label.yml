@@ -3,19 +3,20 @@ on:
     pull_request:
         branches:
             - dev
-        types:
-            - opened
-            - reopened
-            - synchronize
-            - labeled
-            - unlabeled
+        types: [opened, reopened, synchronize, labeled, unlabeled]
 permissions:
     contents: read
+    pull-requests: read
+concurrency:
+    group: changeset-check-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
 jobs:
     check_changeset:
         name: "Check For Changeset"
         if: |
             github.event.pull_request.user.login != 'dependabot[bot]' &&
+            !(startsWith(github.head_ref, 'changeset-release/') &&
+            github.event.pull_request.head.repo.full_name == github.repository) &&
             !contains(github.event.pull_request.labels.*.name, 'no-changeset')
         runs-on: ubuntu-latest
         steps:
@@ -24,10 +25,20 @@ jobs:
                   fetch-depth: 0
 
             - name: Verify a changeset was added
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PR: ${{ github.event.pull_request.number }}
+                  BASE: ${{ github.base_ref }}
               run: |
-                  git fetch origin "${{ github.base_ref }}" --depth=1
-                  added=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- .changeset | grep -v '.changeset/README.md' || true)
+                  if [ "${{ github.event.action }}" = "opened" ]; then
+                      sleep 60   # time to add the no-changeset label
+                  fi
+                  if gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.labels[].name' | grep -qx 'no-changeset'; then
+                      echo "no-changeset label set, skipping."
+                      exit 0
+                  fi
+                  added=$(git diff --name-only --diff-filter=AM "origin/$BASE...HEAD" -- '.changeset/*.md' ':(exclude,icase).changeset/readme.md')
                   if [ -z "$added" ]; then
-                    echo "::error::No changeset found. Run 'npx changeset' and commit the generated file, or add the 'no-changeset' label if this PR doesn't need a version bump."
-                    exit 1
+                      echo "::error::No changeset found. Run 'npx changeset' and commit the generated file, or add the 'no-changeset' label if this PR doesn't need a version bump."
+                      exit 1
                   fi
