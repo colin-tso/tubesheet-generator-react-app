@@ -15,6 +15,8 @@ jobs:
         name: "Check For Changeset"
         if: |
             github.event.pull_request.user.login != 'dependabot[bot]' &&
+            !(startsWith(github.head_ref, 'changeset-release/') &&
+            github.event.pull_request.head.repo.full_name == github.repository) &&
             !contains(github.event.pull_request.labels.*.name, 'no-changeset')
         runs-on: ubuntu-latest
         steps:
